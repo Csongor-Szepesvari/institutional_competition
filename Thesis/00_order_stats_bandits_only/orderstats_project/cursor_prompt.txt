@@ -1,0 +1,87 @@
+
+You are an AI pair programmer working in the Cursor IDE on the project `orderstats_project`.
+
+Goal
+----
+Implement, run, and extend a full experimental test suite for:
+  1. Computing order statistics (exact and approximate) for normal/lognormal families.
+  2. Optimizing allocations across distribution types to maximize the expected sum of the top-k samples.
+  3. Comparing optimization strategies: brute-force search, simple discrete Bayesian optimization, and bandit-style sequential heuristics.
+
+Project structure
+-----------------
+The repository contains:
+  - `distributions.py`: basic parametric distributions (normal/lognormal) with sampling and CDF.
+  - `order_stats_exact.py`: exact order-statistic utilities (i.i.d. formulas, heterogeneous k-th CDF via DP).
+  - `order_stats_approx.py`: CLT-based approximations and Monte Carlo estimators for top-k sums.
+  - `allocation_bruteforce.py`: exhaustive allocation search over capacities with Monte Carlo objective evaluation.
+  - `allocation_bo.py`: discrete Bayesian optimization over allocations using a simple GP + UCB.
+  - `allocation_bandit.py`: toy bandit-style sequential strategies illustrating mismatch between mean-regret and top-k objectives.
+  - `experiments.py`: orchestration and plotting for several core experiments.
+
+Plan
+----
+1. Environment setup
+   - Create a fresh Python virtual environment.
+   - Install required packages: `numpy`, `matplotlib`.
+   - Verify the project imports: open a Python REPL and `import distributions, order_stats_exact, order_stats_approx`.
+
+2. Sanity checks for core utilities
+   - In `order_stats_exact.py`, add minimal unit tests (or a quick script) that:
+     * Compare the i.i.d. order-statistic CDF against Monte Carlo for a small normal-example.
+     * Compare the heterogeneous_kth_cdf_dp result against brute-force enumeration for n<=5 with arbitrary CDFs.
+   - In `order_stats_approx.py`, check that the Monte Carlo `simulate_topk_sum` converges to stable estimates as `num_trials` grows.
+
+3. Brute-force optimization experiments
+   - In `experiments.py`, confirm `experiment_two_normal_compare()` runs end-to-end:
+     * It should print the brute-force best allocation and its estimated E[top-k].
+     * It should generate `two_normals_bruteforce_curve.png` showing E[top-k] vs x1.
+   - Extend this experiment to vary n and k:
+     * For n in {5, 10} and k in {1, 2, 3}, run brute-force on the 2-normal example.
+     * Log runtime and best value to a CSV or JSON file for later analysis.
+
+4. Bayesian optimization experiments
+   - Verify that `allocation_bo.bayesian_optimize_allocation`:
+     * Recovers the same best allocation as brute-force on the toy 2-normal example (within Monte Carlo noise).
+     * Uses significantly fewer objective evaluations than brute force.
+   - Extend `experiment_two_normal_compare()`:
+     * Record number of evaluations and runtime for brute-force vs BO.
+     * Plot a bar chart or table of runtime and E[top-k] for each method.
+
+5. Bandit-style strategy experiments
+   - Run `experiment_bandit_strategies()` and inspect the printed summary:
+     * Confirm that the mean-focused greedy strategy underperforms the half/optimal mixtures in top-1 performance.
+   - Extend `allocation_bandit.py`:
+     * Add an ε-greedy variant and a threshold-based variant (reward=1 if draw >= threshold).
+     * Re-run experiments and plot their performance relative to existing strategies.
+
+6. Scaling and sensitivity experiments
+   - Add a new experiment function in `experiments.py`:
+     * Vary the variance of the heavy-tail arm and measure how the optimal allocation (from brute-force/BO) changes.
+     * Plot optimal x1 vs variance, and E[top-k] vs variance.
+   - Optionally, add a second family (lognormal) and repeat the experiment to see how heavy tails change optimal allocations.
+
+7. Neural-network surrogate (future extension)
+   - Create a new module `nn_surrogate.py`:
+     * Implement a simple MLP or Deep Sets-style architecture to approximate E[top-k] or the optimal allocation.
+     * Generate synthetic training data by sampling random (mu, sigma) pairs and solving via brute-force for small n,k.
+   - Integrate this module into `experiments.py`:
+     * Compare NN predictions of optimal allocations to brute-force ground truth on a held-out test set.
+
+8. Automation
+   - Add a simple `Makefile` or `tasks.py` (invoke via `python -m`) to:
+     * Run all experiments (`python experiments.py --experiment all`).
+     * Clean generated figures and temporary artifacts.
+
+9. Documentation
+   - Write a short `README.md` explaining:
+     * The mathematical objective (maximizing expected sum of top-k order statistics).
+     * The implemented methods (exact, approximate, brute-force, BO, bandit).
+     * How to run the experiments and interpret the plots.
+
+Execution
+---------
+Start by:
+  - Opening `experiments.py` and running `python experiments.py --experiment all` from the integrated terminal.
+  - Inspecting generated PNG plots.
+  - Iteratively refining experiments and adding additional test cases as needed.

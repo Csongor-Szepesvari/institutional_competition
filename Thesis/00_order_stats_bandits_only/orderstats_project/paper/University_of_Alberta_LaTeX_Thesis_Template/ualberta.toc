@@ -1,0 +1,41 @@
+\contentsline {chapter}{\numberline {1}Introduction}{vii}{chapter.1}%
+\contentsline {section}{\numberline {1.1}Problem Statement}{viii}{section.1.1}%
+\contentsline {section}{\numberline {1.2}Why This Problem Is Hard}{ix}{section.1.2}%
+\contentsline {section}{\numberline {1.3}Contributions}{x}{section.1.3}%
+\contentsline {chapter}{\numberline {2}Literature Review}{xii}{chapter.2}%
+\contentsline {section}{\numberline {2.1}Order Statistics: Definitions and the I.I.D.\ Case}{xii}{section.2.1}%
+\contentsline {subsection}{\numberline {2.1.1}Distribution of a Single Order Statistic}{xiii}{subsection.2.1.1}%
+\contentsline {subsection}{\numberline {2.1.2}Sums of Order Statistics}{xiii}{subsection.2.1.2}%
+\contentsline {section}{\numberline {2.2}Heterogeneous Independent Variables and Inclusion--Exclusion}{xiv}{section.2.2}%
+\contentsline {subsection}{\numberline {2.2.1}Summing Over Subsets}{xiv}{subsection.2.2.1}%
+\contentsline {subsection}{\numberline {2.2.2}Interpretation of the Inclusion--Exclusion Terms}{xv}{subsection.2.2.2}%
+\contentsline {section}{\numberline {2.3}Joint CDFs and Dependent Structures}{xv}{section.2.3}%
+\contentsline {section}{\numberline {2.4}The Bapat--Beg Theorem and Permanents}{xvi}{section.2.4}%
+\contentsline {subsection}{\numberline {2.4.1}Constructing the Bapat--Beg Matrix}{xvi}{subsection.2.4.1}%
+\contentsline {subsection}{\numberline {2.4.2}Block Structure and Speedups}{xvii}{subsection.2.4.2}%
+\contentsline {section}{\numberline {2.5}Approximate and Numerical Methods}{xvii}{section.2.5}%
+\contentsline {subsection}{\numberline {2.5.1}Monte Carlo and Simulation-Based Estimation}{xvii}{subsection.2.5.1}%
+\contentsline {subsection}{\numberline {2.5.2}Asymptotic and Moment-Based Approximations}{xviii}{subsection.2.5.2}%
+\contentsline {subsection}{\numberline {2.5.3}Surrogate Models and Deep Sets}{xviii}{subsection.2.5.3}%
+\contentsline {section}{\numberline {2.6}Relation to Bandit Literature (Aside)}{xix}{section.2.6}%
+\contentsline {chapter}{\numberline {3}Methodology}{xx}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Optimization Framework}{xx}{section.3.1}%
+\contentsline {section}{\numberline {3.2}Baseline Methods}{xx}{section.3.2}%
+\contentsline {subsection}{\numberline {3.2.1}Brute Force Search}{xxi}{subsection.3.2.1}%
+\contentsline {subsection}{\numberline {3.2.2}Bayesian Optimization (BO)}{xxi}{subsection.3.2.2}%
+\contentsline {section}{\numberline {3.3}Neural Network Surrogate (Deep Sets)}{xxi}{section.3.3}%
+\contentsline {subsection}{\numberline {3.3.1}Problem Symmetries and Deep Sets}{xxii}{subsection.3.3.1}%
+\contentsline {subsection}{\numberline {3.3.2}Output and Training}{xxii}{subsection.3.3.2}%
+\contentsline {subsection}{\numberline {3.3.3}Justification}{xxiii}{subsection.3.3.3}%
+\contentsline {section}{\numberline {3.4}Online Setting (Aside)}{xxiii}{section.3.4}%
+\contentsline {chapter}{\numberline {4}Experiments and Results}{xxiv}{chapter.4}%
+\contentsline {section}{\numberline {4.1}Experimental Setup}{xxiv}{section.4.1}%
+\contentsline {section}{\numberline {4.2}Optimization Landscape: The Two-Normal Case}{xxiv}{section.4.2}%
+\contentsline {section}{\numberline {4.3}Bandit Strategy Comparison}{xxv}{section.4.3}%
+\contentsline {section}{\numberline {4.4}Sensitivity Analysis}{xxv}{section.4.4}%
+\contentsline {section}{\numberline {4.5}Efficiency Frontier: Neural Surrogate vs. BO}{xxvi}{section.4.5}%
+\contentsline {section}{\numberline {4.6}Scalability}{xxvi}{section.4.6}%
+\contentsline {chapter}{\numberline {5}Conclusion}{xxix}{chapter.5}%
+\contentsline {section}{\numberline {5.1}Summary of Contributions}{xxix}{section.5.1}%
+\contentsline {section}{\numberline {5.2}Key Findings}{xxx}{section.5.2}%
+\contentsline {section}{\numberline {5.3}Limitations and Future Work}{xxx}{section.5.3}%

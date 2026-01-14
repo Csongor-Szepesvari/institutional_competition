@@ -1,0 +1,47 @@
+\RequirePackage{scrbase}%
+\makeatletter
+\providecommand\IfPackageLoadedF[2]{\@ifpackageloaded{#1}{}{#2}}%
+\makeatother
+
+\documentclass{ualberta}
+
+% Packages required in addition to those loaded by the UofA template
+\usepackage{amsmath, amssymb, mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+
+% Bibliography (biblatex is already loaded by the class)
+\addbibresource{References/References.bib}
+
+% Thesis Information
+\title{Optimizing Allocation Strategies for Heterogeneous Order Statistics}
+\author{Your Name}
+\degree{Master of Science}
+\department{Department of Computing Science}
+
+% Abstract text for the UofA class
+\abstracttext{%
+This thesis investigates the problem of allocating a fixed budget of sampling draws across a set of heterogeneous probability distributions to maximize the expected sum of the top-$k$ order statistics. We compare several optimization approaches, including an exhaustive brute-force baseline, discrete Bayesian optimization, and sequential bandit-style heuristics. Furthermore, we introduce a Deep Sets neural surrogate model to predict optimal allocations directly from distribution parameters. Our experimental results highlight the trade-offs between computational cost and optimality, demonstrating that Bayesian optimization efficiently approximates the ground truth in scenarios where exhaustive search is intractable, while the neural surrogate offers a rapid inference alternative for real-time applications.%
+}
+
+\begin{document}
+
+\maketitle
+\makeabstract
+
+\tableofcontents
+\listoffigures
+\listoftables
+
+% Chapters
+\include{Chapters/Chapter1_Introduction}
+\include{Chapters/Chapter2_LiteratureReview}
+\include{Chapters/Chapter3_Methodology}
+\include{Chapters/Chapter4_Experiments}
+\include{Chapters/Chapter5_Conclusion}
+
+\printbibliography
+
+\end{document}

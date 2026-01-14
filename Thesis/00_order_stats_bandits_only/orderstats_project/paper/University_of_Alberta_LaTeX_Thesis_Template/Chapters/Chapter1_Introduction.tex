@@ -1,0 +1,57 @@
+\chapter{Introduction}
+
+Allocation problems lie at the heart of operations research, statistics, and computing science. A common variant involves distributing a limited resource (time, budget, compute, sensors) across multiple uncertain sources to maximize some notion of reward. In classical formulations, such as the multi-armed bandit or stochastic programming, the reward is typically the \emph{sum} or \emph{average} of all outcomes. In contrast, many real-world scenarios care almost exclusively about the \emph{best} outcomes, not the average behavior. For example:
+\begin{itemize}
+    \item \textbf{Portfolio selection:} Venture capital funds often rely on a handful of ``unicorn'' investments that dominate the return profile, while most investments yield modest or even negative returns.
+    \item \textbf{Hiring and recruitment:} A company interviewing candidates across different sourcing channels ultimately cares about the quality of the top few hires, not the average quality of all applicants.
+    \item \textbf{Sensor networks and anomaly detection:} In environmental monitoring, an operator may deploy sensors to detect extreme anomalies (e.g., highest temperature, worst air quality). The goal is to maximize the magnitude or reliability of the \emph{extreme} observations.
+\end{itemize}
+
+In these examples, the natural objective is to maximize the expected sum of the top-$k$ \emph{order statistics} of the collected sample. This shift from ``average case'' to ``extreme case'' optimization fundamentally alters the structure of the problem. Risk-neutral strategies that are optimal for sums (such as always sampling from the arm with the highest mean) are typically suboptimal for top-$k$ objectives. Instead, the optimal policy often favors distributions with heavier tails or higher variance---even if their means are lower---because rare extreme values dominate the top-$k$ sum.
+
+\section{Problem Statement}
+
+Formally, we consider a set of $m$ independent probability distributions (``arms'') $\mathcal{D}_1, \dots, \mathcal{D}_m$. We have a total budget of $n$ draws to allocate among them. Let $n_i$ be the number of draws allocated to $\mathcal{D}_i$, such that $\sum_{i=1}^m n_i = n$ and $0 \le n_i \le q_i$ for some capacity $q_i$. The set of all observed samples is
+\[
+S = \bigcup_{i=1}^m \{ X_{i,1}, \dots, X_{i, n_i} \}, \qquad X_{i,j} \sim \mathcal{D}_i \text{ independently.}
+\]
+We denote the order statistics of the pooled sample $S$ by
+\[
+Y_{(1)} \le Y_{(2)} \le \dots \le Y_{(n)}.
+\]
+Our objective is to choose an allocation vector $\mathbf{n} = (n_1, \dots, n_m)$ that maximizes the expected sum of the largest $k$ values:
+\begin{equation}
+    \max_{\mathbf{n} \in \mathcal{N}} J(\mathbf{n}) \coloneqq \mathbb{E} \left[ \sum_{j=1}^k Y_{(n-j+1)} \right],
+\end{equation}
+where $\mathcal{N}$ denotes the set of all feasible integer allocations.
+
+Throughout this thesis we adopt an \emph{oracle} perspective: we assume the parametric form and parameters of each $\mathcal{D}_i$ are known. This isolates the difficulty arising from the \emph{order-statistic objective} and combinatorial allocation space. In a real online setting where the distributions are unknown, multi-armed bandit algorithms would be needed to balance exploration and exploitation, and their objective would need to be adapted to reflect top-$k$ outcomes rather than cumulative reward. We briefly return to this perspective as an aside, but our main focus is on the offline, known-parameter case.
+
+\section{Why This Problem Is Hard}
+
+At first glance, one might hope that this problem could be solved by ``plugging'' closed-form formulas for order statistics into a standard optimizer. Unfortunately, even in the simplest i.i.d.\ settings, the formulas for order statistics are not trivial to evaluate numerically, and in heterogeneous settings they quickly become computationally prohibitive.
+\begin{itemize}
+    \item \textbf{Even the i.i.d.\ case is non-trivial.} When $X_1, \dots, X_n$ are i.i.d.\ with CDF $F$ and density $f$, the PDF of the $r$-th order statistic $X_{(r)}$ has a compact combinatorial form involving $F$ and $f$. However, computing $\mathbb{E}[X_{(r)}]$ or $\mathbb{E}\big[\sum_{j=1}^k X_{(n-j+1)}\big]$ still requires one-dimensional integrals that may not have closed forms and must be evaluated numerically. For many common distributions (e.g.\ normal, lognormal), these integrals involve special functions and careful numerical quadrature.
+    \item \textbf{Heterogeneous arms require combinatorial sums.} When the arms have different distributions, the distribution of $Y_{(r)}$ is defined in terms of joint events like ``at least $r$ of the $X_i$ are $\le x$''. Inclusion--exclusion formulas sum over all subsets of indices of size at least $r$; even in the independent case this yields an exponential number of terms in $n$.
+    \item \textbf{Dependence is encoded via joint CDFs.} In the most general case (allowing dependence), these subset probabilities are expressed via joint CDFs $F_{[I]}(x) = \Pr(X_i \le x \ \forall i \in I)$ for all index sets $I$. For multivariate normals, for example, each such quantity is a non-trivial multidimensional integral; evaluating many of them quickly becomes infeasible.
+    \item \textbf{Allocation search is combinatorial.} Even if the objective $J(\mathbf{n})$ could be evaluated cheaply for a fixed allocation, the search space $\mathcal{N}$ is itself combinatorial. In the unconstrained case (no capacity limits), the number of allocations is $\binom{n+m-1}{m-1}$; with capacities, the space is smaller but still exponential in $m$ in the worst case.
+\end{itemize}
+
+The upshot is that there are two intertwined sources of difficulty:
+\begin{enumerate}
+    \item \emph{Objective evaluation}: computing or approximating $\mathbb{E}[\text{top-}k]$ for a given allocation is itself non-trivial.
+    \item \emph{Combinatorial optimization}: searching the allocation space to find (near-)optimal $\mathbf{n}$ is expensive, especially if each evaluation uses Monte Carlo or heavy numerical integration.
+\end{enumerate}
+
+Classical bandit algorithms address the \emph{learning} aspect (unknown parameters) but are typically designed around cumulative reward, not top-$k$ order statistics, and thus do not directly solve our problem even if they were given infinite time.
+
+\section{Contributions}
+
+Against this backdrop, the contributions of this thesis are:
+\begin{itemize}
+    \item \textbf{A detailed survey of exact and approximate methods} for order statistics in both i.i.d.\ and heterogeneous settings, with an emphasis on how these formulas are actually evaluated in practice (inclusion--exclusion, joint CDFs, permanents, and Monte Carlo).
+    \item \textbf{An offline allocation benchmark} that compares discrete optimization methods---brute-force search and Gaussian-process-based Bayesian optimization---under a Monte Carlo objective for top-$k$ order statistics.
+    \item \textbf{A neural surrogate approach} based on the Deep Sets architecture that learns the mapping from distribution parameters to near-optimal allocations, thereby amortizing the cost of solving many related allocation problems.
+    \item \textbf{An experimental evaluation} that measures accuracy--vs--time trade-offs: we show that the neural surrogate can match brute-force/Bayesian optimization accuracy on small and medium-scale problems while offering orders-of-magnitude faster inference once trained.
+\end{itemize}
+

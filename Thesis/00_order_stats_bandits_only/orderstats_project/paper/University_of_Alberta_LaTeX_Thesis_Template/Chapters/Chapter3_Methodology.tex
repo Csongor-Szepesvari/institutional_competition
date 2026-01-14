@@ -1,0 +1,57 @@
+\chapter{Methodology}
+
+This chapter details the methodologies employed to solve the heterogeneous order statistic allocation problem. We define the formal optimization landscape, describe the baseline discrete optimization methods (Brute Force and Bayesian Optimization), and introduce our primary contribution: a neural surrogate model based on the Deep Sets architecture.
+
+\section{Optimization Framework}
+
+The core problem is to find an allocation $\mathbf{n} = (n_1, \dots, n_m)$ that maximizes the expected top-$k$ sum. Let $J(\mathbf{n}) \coloneqq \mathbb{E}[T_k(\mathbf{n})]$. The optimization problem is:
+\begin{equation}
+    \mathbf{n}^* = \arg\max_{\mathbf{n} \in \mathcal{N}} J(\mathbf{n})
+\end{equation}
+where $\mathcal{N} = \{ \mathbf{n} \in \mathbb{Z}_{\ge 0}^m : \sum n_i = n, 0 \le n_i \le q_i \}$ is the set of feasible integer allocations.
+
+Since $J(\mathbf{n})$ has no simple closed form, we treat it as a ``black-box'' function that can be evaluated (stochastically) via Monte Carlo simulation. An estimator $\hat{J}_M(\mathbf{n})$ is obtained by averaging $T_k$ over $M$ independent simulation trials.
+
+\section{Baseline Methods}
+
+To establish a performance benchmark, we employ two discrete optimization strategies.
+
+\subsection{Brute Force Search}
+For small problem instances (e.g., $n=10, m=2$), the size of the allocation space $\mathcal{N}$ is manageable. We enumerate all valid allocations, estimate $J(\mathbf{n})$ for each using a high-precision Monte Carlo estimator (large $M$), and select the best. This provides a ``ground truth'' approximation for evaluating other methods.
+
+\subsection{Bayesian Optimization (BO)}
+For larger instances, exhaustive search is impossible. We employ Bayesian Optimization, a sample-efficient strategy for optimizing expensive black-box functions.
+\begin{itemize}
+    \item \textbf{Surrogate Model:} We place a Gaussian Process (GP) prior over the function $J(\mathbf{n})$. Although GPs are typically defined on continuous domains, we treat the integer allocation inputs as continuous vectors during kernel computation and round them for evaluation.
+    \item \textbf{Acquisition Function:} We use the Upper Confidence Bound (UCB) to select the next candidate allocation to evaluate. UCB balances exploiting high-mean regions and exploring high-uncertainty regions.
+\end{itemize}
+BO is expected to find near-optimal solutions with far fewer function evaluations than brute force, but the computational cost of updating the GP scales cubically with the number of observations.
+
+\section{Neural Network Surrogate (Deep Sets)}
+
+The central innovation of this work is to replace the per-instance optimization process with a learned heuristic. We train a neural network to map the \emph{parameters} of the distributions (e.g., means and standard deviations) directly to the optimal allocation $\mathbf{n}^*$.
+
+\subsection{Problem Symmetries and Deep Sets}
+A key observation is that the allocation problem is \emph{permutation invariant} with respect to the arms. If we swap the parameters of arm $i$ and arm $j$, the optimal allocation should simply swap $n_i$ and $n_j$. Standard feedforward networks (MLPs) do not encode this symmetry efficiently.
+
+We employ the \textbf{Deep Sets} architecture \parencite{zaheer2017deep}, which enforces permutation equivariance. The model consists of:
+\begin{enumerate}
+    \item \textbf{Encoder ($\phi$):} A shared MLP that processes the parameters $\theta_i = (\mu_i, \sigma_i)$ of each arm independently to produce a latent embedding $\mathbf{h}_i \in \mathbb{R}^d$.
+    \item \textbf{Aggregation:} A pooling operation computes a global context vector $\mathbf{c}$ summarizing the entire set of arms. Common choices include sum or mean pooling:
+    \[ \mathbf{c} = \frac{1}{m} \sum_{i=1}^m \mathbf{h}_i. \]
+    \item \textbf{Decoder ($\rho$):} A second shared MLP takes the concatenation of the local embedding and the global context, $[\mathbf{h}_i; \mathbf{c}]$, and predicts a score $s_i$ for arm $i$.
+\end{enumerate}
+
+\subsection{Output and Training}
+The scores $s_i$ are passed through a softmax layer to produce a probability distribution $\mathbf{p} = (p_1, \dots, p_m)$ over the arms. The predicted allocation is then $\hat{n}_i \approx n \cdot p_i$.
+
+To train the model, we generate a large dataset of random problem instances (random $\mu$'s and $\sigma$'s). For each instance, we compute the ``true'' optimal allocation $\mathbf{p}^*$ using an expensive offline solver (Brute Force or extensive BO). The network is trained to minimize the Kullback-Leibler (KL) divergence between the predicted distribution $\mathbf{p}$ and the target distribution $\mathbf{p}^*$:
+\begin{equation}
+    \mathcal{L} = \sum_{\text{instances}} D_{KL}(\mathbf{p}^* \| \mathbf{p}).
+\end{equation}
+
+\subsection{Justification}
+This approach ``amortizes'' the optimization cost. Training is computationally heavy, but once trained, the network provides an inference speed of $O(m)$ (linear in the number of arms) with a small constant factor, bypassing the need for any simulation or iterative search at runtime.
+
+\section{Online Setting (Aside)}
+In the online setting where parameters are unknown, the agent must estimate them on the fly. While bandit algorithms (e.g., $\epsilon$-Greedy, Thompson Sampling) are the standard solution, they typically optimize for cumulative sums. For our top-$k$ objective, a naive application of these algorithms would involve estimating the parameters and then calling our oracle optimizer (or the Neural Surrogate) at each step. We include basic bandit baselines in our experiments primarily to illustrate the "cost of learning" compared to the oracle performance.

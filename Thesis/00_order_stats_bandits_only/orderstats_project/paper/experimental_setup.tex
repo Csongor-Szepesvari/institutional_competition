@@ -1,0 +1,119 @@
+\documentclass{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{booktabs}
+
+\title{Optimizing Allocation Strategies for Heterogeneous Order Statistics}
+\author{Author Name \\ Institution \\ \texttt{email@example.com}}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This paper investigates the problem of allocating a fixed budget of sampling draws across a set of heterogeneous probability distributions to maximize the expected sum of the top-$k$ order statistics. We compare several optimization approaches, including an exhaustive brute-force baseline, discrete Bayesian optimization using Monte Carlo simulation, and sequential bandit-style heuristics. Furthermore, we introduce a Deep Sets neural surrogate model to predict optimal allocations directly from distribution parameters. Our experimental results highlight the trade-offs between computational cost and optimality, demonstrating that Bayesian optimization efficiently approximates the ground truth in scenarios where exhaustive search is intractable.
+\end{abstract}
+
+\section{Introduction}
+Order statistics play a crucial role in various fields, from reliability engineering to auction theory. In this work, we focus on a specific resource allocation problem: given $m$ independent arms (distributions) and a total budget of $n$ draws, how should we distribute the draws $\{n_1, \dots, n_m\}$ (where $\sum n_i = n$) to maximize the expected sum of the $k$ largest values obtained across all arms?
+
+Unlike standard multi-armed bandit problems which typically minimize cumulative regret (maximizing the sum of all rewards), our objective function depends on the extreme values (order statistics) of the gathered sample. This misalignment renders traditional mean-based strategies suboptimal.
+
+\section{Methodology}
+
+\subsection{Objective Function}
+Let $\mathcal{D} = \{D_1, \dots, D_m\}$ be a set of available distributions. An allocation is a tuple $\mathbf{a} = (n_1, \dots, n_m)$ such that $\sum_{i=1}^m n_i = n$. Let $S$ be the combined set of samples obtained by drawing $n_i$ times from $D_i$. We seek to maximize:
+\[
+J(\mathbf{a}) = \mathbb{E}\left[ \sum_{j=1}^k S_{(|S|-j+1)} \right]
+\]
+where $S_{(r)}$ denotes the $r$-th order statistic of the pooled sample $S$. We estimate $J(\mathbf{a})$ via Monte Carlo simulation.
+
+\subsection{Optimization Strategies}
+
+\subsubsection{Brute-Force Search}
+For small problem instances, we enumerate all valid integer partitions of $n$ into $m$ parts. This provides the ground truth optimal allocation but scales combinatorially with $m$ and $n$.
+
+\subsubsection{Bayesian Optimization (BO)}
+We treat the objective $J(\mathbf{a})$ as a black-box function. We employ a Gaussian Process (GP) surrogate model with an Upper Confidence Bound (UCB) acquisition function to iteratively select allocations to evaluate. This approach significantly reduces the number of expensive Monte Carlo simulations required.
+
+\subsubsection{Bandit Heuristics}
+We examine sequential allocation strategies that select arms one-by-one:
+\begin{itemize}
+    \item \textbf{Greedy Mean:} Selects the arm with the highest empirical mean.
+    \item \textbf{$\epsilon$-Greedy:} Selects a random arm with probability $\epsilon$, otherwise the one with the highest mean.
+    \item \textbf{Threshold Heuristic:} Selects the arm with the highest empirical probability of exceeding a fixed threshold $\tau$.
+\end{itemize}
+
+\subsubsection{Neural Surrogate (Deep Sets)}
+We propose a permutation-invariant neural network architecture based on Deep Sets. The model takes the set of distribution parameters $\{( \mu_i, \sigma_i )\}_{i=1}^m$ as input and predicts the optimal allocation vector $\mathbf{a}^*$. The network is trained on a dataset of brute-force solutions.
+
+\section{Experimental Setup}
+Our experiments are implemented in Python using \texttt{numpy} and \texttt{torch}. We focus primarily on Normal and Lognormal distribution families.
+
+\subsection{Benchmarks}
+\begin{enumerate}
+    \item \textbf{Two-Normal Baseline:} A heavy-tailed arm $\mathcal{N}(0, \sigma^2)$ versus a moderate arm $\mathcal{N}(1, 1)$. We analyze how the optimal allocation shifts as $\sigma$ increases.
+    \item \textbf{Bandit Comparison:} We simulate a sequential decision process with $n=10$ rounds to compare the cumulative top-$k$ reward of various heuristics.
+    \item \textbf{Scaling Sweep:} We vary the total budget $n \in \{10, 20\}$, the number of arms $m \in \{2, 3\}$, and the target rank $k \in \{1, 5\}$.
+\end{enumerate}
+
+\section{Results}
+
+\subsection{Brute-Force vs. Bayesian Optimization}
+Figure~\ref{fig:two_normals} illustrates the optimization landscape for the two-normal case. BO typically identifies the optimal or near-optimal allocation within a fraction of the evaluations required by brute force.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.8\linewidth]{../two_normals_bruteforce_curve.png}
+    \caption{Estimated $\mathbb{E}[\text{top-}k]$ versus allocation size for the heavy-tailed arm. Bayesian Optimization samples efficiently around the peak.}
+    \label{fig:two_normals}
+\end{figure}
+
+\subsection{Bandit Performance}
+The comparison of sequential strategies is shown in Figure~\ref{fig:bandits}. Standard mean-seeking greedy strategies often underperform because they fail to account for the variance and potential for extreme values in the heavy-tailed arms.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.8\linewidth]{../bandit_strategies_comparison.png}
+    \caption{Performance comparison of different bandit-style heuristics.}
+    \label{fig:bandits}
+\end{figure}
+
+\subsection{Sensitivity Analysis}
+Figure~\ref{fig:variance} demonstrates how the optimal allocation to the heavy-tailed arm changes as its variance increases. As expected, for a top-$1$ objective, the optimal strategy shifts more resources to the high-variance arm to capitalize on the "lucky" draws.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.8\linewidth]{../variance_sensitivity.png}
+    \caption{Sensitivity of the optimal allocation to the variance of the heavy-tailed distribution.}
+    \label{fig:variance}
+\end{figure}
+
+\subsection{Neural Surrogate Accuracy}
+Table~\ref{tab:nn_regret} summarizes the average regret of our Deep Sets surrogate model on a held-out test set of random Normal distribution instances.
+
+\begin{table}[h]
+    \centering
+    \caption{Average Regret of Neural Surrogate Model}
+    \label{tab:nn_regret}
+    \begin{tabular}{lcc}
+        \toprule
+        Method & Mean Regret & Std. Error \\
+        \midrule
+        Deep Sets Surrogate & TBD & TBD \\
+        Random Allocation & TBD & TBD \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\section{Conclusion}
+We demonstrated that optimizing for order statistics requires specialized strategies distinct from standard mean-maximization. Bayesian optimization proves to be a robust method for small-to-medium scale problems. Future work will focus on extending the neural surrogate to handle larger $n$ and more diverse distribution families.
+
+\end{document}
+

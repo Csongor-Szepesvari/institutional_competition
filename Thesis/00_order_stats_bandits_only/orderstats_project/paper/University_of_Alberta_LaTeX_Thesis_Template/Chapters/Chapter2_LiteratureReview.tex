@@ -1,0 +1,144 @@
+\chapter{Literature Review}
+
+This chapter reviews the mathematical foundations of order statistics, with an emphasis on \emph{how} the relevant quantities are evaluated in practice. We begin with the classical i.i.d.\ setting, then move to heterogeneous (independent non-identically distributed) variables, where inclusion--exclusion and joint CDFs play a central role. We then discuss the Bapat--Beg theorem and its use of matrix permanents, along with computational shortcuts for special structure. Finally, we survey approximate and surrogate methods, including Monte Carlo and Deep Sets.
+
+\section{Order Statistics: Definitions and the I.I.D.\ Case}
+
+Given a sample $X_1, \dots, X_n$ of real-valued random variables, the order statistics are the sorted values
+\[
+X_{(1)} \le X_{(2)} \le \dots \le X_{(n)}.
+\]
+For i.i.d.\ samples with cumulative distribution function (CDF) $F$ and density $f$, many classical results describe the distribution of $X_{(r)}$ and the joint distribution of several order statistics \parencite{david2003order}.
+
+\subsection{Distribution of a Single Order Statistic}
+
+When $X_1, \dots, X_n$ are i.i.d.\ with CDF $F(x)$ and PDF $f(x)$, the density of the $r$-th order statistic $X_{(r)}$ is
+\begin{equation}
+    f_{X_{(r)}}(x) = \frac{n!}{(r-1)!(n-r)!} [F(x)]^{r-1} [1-F(x)]^{n-r} f(x).
+\end{equation}
+This elegant expression is derived by a simple combinatorial argument: for $X_{(r)}$ to lie near $x$, exactly one of the $X_i$ must fall in an infinitesimal neighborhood of $x$, $r-1$ must be less than $x$, and $n-r$ must be greater than $x$.
+
+The formula is conceptually satisfying, but it does not immediately give expectations of order statistics. For example, the expectation
+\[
+\mathbb{E}[X_{(r)}] = \int_{-\infty}^{\infty} x \, f_{X_{(r)}}(x) \, dx
+\]
+is rarely available in closed form for common continuous distributions (normal, lognormal, etc.). In practice, one must either:
+\begin{itemize}
+    \item exploit special structure (e.g.\ for uniform or exponential distributions, where Beta and Gamma functions appear), or
+    \item resort to numerical integration, using quadrature or approximation schemes that handle heavy tails and oscillatory integrands.
+\end{itemize}
+Even in the i.i.d.\ case, therefore, ``elegant'' formulas hide non-trivial numerical challenges.
+
+\subsection{Sums of Order Statistics}
+
+Our objective involves the sum of the largest $k$ order statistics
+\[
+T_k = \sum_{j=1}^k X_{(n-j+1)}.
+\]
+Closed-form expressions for $\mathbb{E}[T_k]$ exist only in special cases. A standard approach is to express $T_k$ as a linear combination of individual order statistics and then use known formulas or numerical integration for each term. Alternatively, one can work with the survival function of $T_k$, but this typically leads to high-dimensional integrals.
+
+From a numerical standpoint, the i.i.d.\ literature provides building blocks (PDFs, CDFs, moments) but does not fully resolve the computational burden for arbitrary $F$. As $n$ and $k$ grow, direct numerical integration becomes increasingly delicate, motivating Monte Carlo methods as a practical fallback.
+
+\section{Heterogeneous Independent Variables and Inclusion--Exclusion}
+
+When the variables are independent but not identically distributed (``i.n.i.d.''), the situation becomes more involved. Let $X_1, \dots, X_n$ be independent with CDFs $F_1,\dots,F_n$. The event $\{X_{(r)} \le x\}$ can be described as
+\[
+\{X_{(r)} \le x\} = \{\text{at least $r$ of the $X_i$ are} \le x\}.
+\]
+To compute $F_{X_{(r)}}(x) = \Pr(X_{(r)} \le x)$, we therefore need the probability that \emph{at least} $r$ coordinates fall below $x$.
+
+\subsection{Summing Over Subsets}
+
+Let $I \subseteq \{1,\dots,n\}$ be a subset of indices and denote
+\[
+F_{[I]}(x) \coloneqq \Pr(X_i \le x \ \forall i \in I).
+\]
+For independent variables, $F_{[I]}(x) = \prod_{i\in I} F_i(x)$. A natural starting point is to write
+\[
+\Pr(X_{(r)} \le x) = \sum_{m=r}^n \Pr(\text{exactly $m$ of the $X_i$ are} \le x).
+\]
+Each term $\Pr(\text{exactly $m$ of the $X_i$ are} \le x)$ can be written as a sum over all subsets $I$ of size $m$ of events where the indices in $I$ are $\le x$ and the rest are $>x$. Using inclusion--exclusion, \textcite{gungor2009distributions} derive explicit formulas of the form
+\[
+F_{X_{(r)}}(x) = \sum_{m=r}^n (-1)^{m-r} \binom{m-1}{r-1} \sum_{\substack{I \subseteq \{1,\dots,n\} \\ |I| = m}} F_{[I]}(x).
+\]
+Intuitively, this expression:
+\begin{itemize}
+    \item sums the probabilities of all events where at least $r$ indices are below $x$;
+    \item corrects for over-counting via alternating signs (inclusion--exclusion);
+    \item requires evaluating $F_{[I]}(x)$ for \emph{every} subset $I$ of size at least $r$.
+\end{itemize}
+Even in the independent case, where $F_{[I]}(x)$ factorizes, the inner sum runs over $\binom{n}{m}$ subsets. Summing over all $m \ge r$ yields an exponential number of terms in $n$. Thus, while the formulas are conceptually tidy, they are not directly tractable for large $n$.
+
+\subsection{Interpretation of the Inclusion--Exclusion Terms}
+
+It is helpful to interpret the combinatorial coefficients. The binomial factor $\binom{m-1}{r-1}$ counts how many ways one can choose which of the $m$ indices serves as the ``$r$-th'' smallest when exactly $m$ of them are $\le x$. The alternating sign $(-1)^{m-r}$ arises from inclusion--exclusion corrections: we first over-count all subsets of size at least $r$, then subtract overlapping events with more than $r$ indices below $x$, and so on.
+
+The general message is that, in the heterogeneous case, even \emph{writing down} the CDF of $X_{(r)}$ involves a sum over exponentially many subsets. Practical algorithms must either truncate, approximate, or otherwise exploit structure (e.g.\ symmetry or repeated distributions) to keep computation manageable.
+
+\section{Joint CDFs and Dependent Structures}
+
+The preceding discussion assumed independence, in which case $F_{[I]}(x)$ factorizes. In more general settings, the joint behavior of the $X_i$ is encoded in multivariate CDFs:
+\[
+F_{[I]}(x) = \Pr(X_i \le x \ \forall i \in I) = F_{X_I}(x,\dots,x),
+\]
+where $F_{X_I}$ is the joint CDF of the subvector $(X_i)_{i\in I}$. For multivariate normal or lognormal models, each $F_{[I]}(x)$ is a multidimensional integral over a possibly high-dimensional region. Evaluating many such integrals for many subsets $I$ is computationally expensive.
+
+This dependence-aware perspective is important conceptually, even though in this thesis we primarily work with independent arms. It highlights that, in the most general case, exact order-statistic computations are inseparable from the problem of high-dimensional probability integration.
+
+\section{The Bapat--Beg Theorem and Permanents}
+
+The Bapat--Beg theorem \parencite{bapat1989order} provides a unifying expression for the joint CDF of order statistics in terms of the \emph{permanent} of a certain matrix built from the marginal CDFs. For a square matrix $A \in \mathbb{R}^{n\times n}$, the permanent is defined as
+\begin{equation}
+    \operatorname{per}(A) = \sum_{\sigma \in S_n} \prod_{i=1}^n A_{i,\sigma(i)},
+\end{equation}
+which resembles the determinant but without alternating signs. Unlike the determinant, the permanent is notoriously difficult to compute: it is $\#P$-complete in general \parencite{valiant1979complexity}.
+
+\subsection{Constructing the Bapat--Beg Matrix}
+
+Very roughly, the Bapat--Beg construction proceeds as follows. Consider thresholds $x_1 \le x_2 \le \dots \le x_n$ corresponding to potential order-statistic values. One forms an $n \times n$ matrix whose $(i,j)$-th entry encodes the probability that the $i$-th original variable falls into the interval associated with the $j$-th order statistic. These entries are differences of marginal CDF values of the form
+\[
+F_i(x_j) - F_i(x_{j-1}),
+\]
+with suitable boundary conventions. The joint CDF of the order statistics at $(x_1,\dots,x_n)$ is then expressed as the permanent of this matrix.
+
+Intuitively, the permanent sums over all ways of assigning original variables to order-statistic ``slots'', multiplying the probabilities of each assignment. This aligns perfectly with the idea that order statistics result from sorting the sample: every permutation of assignments is possible, and the permanent aggregates their probabilities without cancellation.
+
+\subsection{Block Structure and Speedups}
+
+Direct computation of a permanent is infeasible beyond small sizes, but the structure of the Bapat--Beg matrix offers opportunities for speedups in special cases. In particular, when many variables share the same distribution, the matrix exhibits \emph{block structure}: rows corresponding to identically distributed variables are identical or differ only in a simple way. This allows one to reduce the computation to a \emph{block permanent}, counting permutations up to symmetries among identical rows.
+
+Several authors have proposed algorithms that exploit such structure to reduce the effective dimension of the permanent or to approximate it efficiently in practice. Nevertheless, even with these tricks, the computational cost remains high for large $n$, and the methods are mainly of theoretical and small-scale numerical interest rather than routine tools in large-scale optimization.
+
+\section{Approximate and Numerical Methods}
+
+Given the complexity of exact formulas in heterogeneous settings, a substantial portion of the practical literature focuses on approximations and numerical methods.
+
+\subsection{Monte Carlo and Simulation-Based Estimation}
+
+The most robust and widely applicable approach is Monte Carlo simulation. To estimate $\mathbb{E}[T_k]$ for a fixed allocation, one simply simulates $M$ independent batches of draws, computes the top-$k$ sum in each batch, and takes the sample average. The standard error decays as $O(1/\sqrt{M})$, regardless of dimension, but each evaluation can be expensive if $n$ or $M$ is large.
+
+Monte Carlo methods are attractive because they work for arbitrary marginal distributions and dependence structures, provided one can sample efficiently. They are the backbone of our baseline methods in this thesis.
+
+\subsection{Asymptotic and Moment-Based Approximations}
+
+Asymptotic theory offers another lens. For large $n$, central order statistics exhibit approximate normality via the Central Limit Theorem, while extremes converge to extreme-value distributions (Gumbel, Fr\'echet, Weibull) under broad conditions \parencite{leadbetter1983extremes}. These results justify normal or extreme-value approximations for individual order statistics in large-sample regimes.
+
+For correlated Gaussian inputs, \textcite{clark1961greatest} proposed approximating the maximum by matching the first two moments of a surrogate normal distribution. Such moment-matching heuristics can yield surprisingly accurate approximations for maxima and, by extension, for some functions of top order statistics, at far lower computational cost than exact integration.
+
+\subsection{Surrogate Models and Deep Sets}
+
+Recently, machine learning methods have been explored as \emph{surrogates} for expensive stochastic objectives. In our setting, the input is a set of arms, each described by a small number of parameters (e.g.\ mean and standard deviation), and the output is (approximately) optimal allocation counts. The natural symmetry is that the identity and ordering of the arms should not matter; only their multiset of parameters is relevant.
+
+Standard feedforward neural networks do not respect this permutation invariance. \textcite{zaheer2017deep} introduced the \emph{Deep Sets} architecture, which characterizes all permutation-invariant functions $f$ on sets as functions of the form
+\begin{equation}
+    f(X) = \rho \left( \sum_{x \in X} \phi(x) \right)
+\end{equation}
+for suitable transformations $\phi$ and $\rho$. In practice, both $\phi$ and $\rho$ are implemented as neural networks, and the sum is replaced by other permutation-invariant pooling operators when appropriate.
+
+Deep Sets provide a natural inductive bias for our problem. By encoding each arm's parameters with a shared encoder $\phi$, aggregating via a permutation-invariant operation, and decoding allocations with $\rho$, one can train a neural network to emulate the mapping from arm parameters to optimal allocations. This \emph{amortizes} the cost of solving many similar allocation problems: training is expensive, but once the surrogate is trained, inference for a new instance is extremely fast compared to running brute-force search or Bayesian optimization from scratch.
+
+\section{Relation to Bandit Literature (Aside)}
+
+Although this thesis focuses on the offline, known-parameter setting, it is useful to briefly situate our work relative to bandit formulations. The classical top-$k$ bandit problem aims to \emph{identify} the $k$ arms with the highest means using as few samples as possible \parencite{rejwan2020topk}. Extreme bandit formulations instead seek arms with heavy tails or large quantiles \parencite{carpenter2014extreme}. Both lines of work emphasize exploration--exploitation trade-offs and sample complexity guarantees.
+
+In contrast, our setting assumes that the arm distributions are already known (e.g.\ estimated offline or provided by a domain model) and focuses on the \emph{allocation} problem under a top-$k$ objective. If the parameters were unknown, one could in principle combine bandit-style learning with the order-statistic optimization techniques reviewed above, but doing so is beyond the scope of this thesis.

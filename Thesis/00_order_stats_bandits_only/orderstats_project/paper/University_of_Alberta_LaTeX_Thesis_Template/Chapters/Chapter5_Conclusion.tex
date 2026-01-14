@@ -1,0 +1,32 @@
+\chapter{Conclusion}
+
+\section{Summary of Contributions}
+
+This thesis addressed the challenge of allocating limited sampling resources across heterogeneous sources to maximize the sum of the top-$k$ outcomes. This objective differs fundamentally from standard cumulative reward maximization, requiring risk-seeking strategies that prioritize heavy tails and high variance over high means.
+
+Our contributions are threefold:
+\begin{enumerate}
+    \item \textbf{Theoretical Synthesis:} We provided a unified view of the order statistic literature, highlighting the computational barriers posed by inclusion--exclusion formulas and permanents in the heterogeneous setting.
+    \item \textbf{Benchmarking Optimization Strategies:} We established that while Brute Force search provides exact solutions for small instances ($n \le 10$), it quickly becomes intractable. Bayesian Optimization offers a sample-efficient alternative but still suffers from cubic scaling with the number of evaluations.
+    \item \textbf{Neural Surrogate Approach:} We proposed and implemented a Deep Sets architecture that learns the mapping from distribution parameters to optimal allocations. Our experiments demonstrated that this model achieves near-optimal performance (low regret) while reducing inference time from seconds to milliseconds---a speedup of over $1000\times$ compared to simulation-based optimization.
+\end{enumerate}
+
+\section{Key Findings}
+
+Our experimental results (Chapter 4) confirmed that:
+\begin{itemize}
+    \item \textbf{Variance Matters:} Optimal allocations heavily favor arms with higher variance, even when their means are lower, aligning with Extreme Value Theory intuition.
+    \item \textbf{Efficiency Trade-off:} There is a clear Pareto frontier where the Neural Surrogate dominates for real-time applications, while Bayesian Optimization is preferable when maximum precision is required and computation time is not a constraint.
+    \item \textbf{Scalability:} The permutation-invariant design of the Deep Sets model allows it to scale linearly with the number of arms, making it the only viable solution for large-scale selection problems ($m > 100$).
+\end{itemize}
+
+\section{Limitations and Future Work}
+
+While promising, our approach has limitations that open avenues for future research:
+\begin{itemize}
+    \item \textbf{Distributional Assumptions:} Our current model was trained primarily on Gaussian distributions. Extending the surrogate to handle parametric families with different tail behaviors (e.g., Pareto, Log-Normal) or non-parametric inputs (e.g., histograms) would increase its applicability.
+    \item \textbf{Combinatorial Constraints:} We considered simple capacity constraints. Real-world problems often involve complex dependencies (e.g., knapsack costs, graph constraints) which would require integrating the Deep Sets output with a constrained solver or a differentiable optimization layer.
+    \item \textbf{End-to-End Differentiable Sorting:} We relied on brute-force labels for training. Investigating the use of soft sorting operators (e.g., SoftSort, NeuralSort) to directly optimize the expected top-$k$ objective via gradient descent could remove the need for expensive offline label generation.
+\end{itemize}
+
+In conclusion, this work bridges the gap between classical order statistics and modern deep learning, offering a scalable, efficient solution for extreme-value optimization problems.

@@ -1,0 +1,10 @@
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {4.1}{\ignorespaces Objective landscape for the two-normal problem. The peak indicates the optimal trade-off between mean and variance.}}{xxv}{figure.caption.5}%
+\contentsline {figure}{\numberline {4.2}{\ignorespaces Average max reward achieved by different bandit strategies.}}{xxvi}{figure.caption.6}%
+\contentsline {figure}{\numberline {4.3}{\ignorespaces Sensitivity of optimal allocation to heavy-tail variance.}}{xxvii}{figure.caption.7}%
+\contentsline {figure}{\numberline {4.4}{\ignorespaces Efficiency Frontier: Average Regret vs. Wall-clock Time (Log Scale). The Neural Surrogate (red) achieves low regret at a fraction of the computational cost of Brute Force or Bayesian Optimization.}}{xxvii}{figure.caption.8}%
+\contentsline {figure}{\numberline {4.5}{\ignorespaces Inference time of the Neural Surrogate as a function of the number of arms ($m$). The model remains extremely fast (< 1ms) even as the problem size grows.}}{xxviii}{figure.caption.9}%
+\addvspace {10\p@ }

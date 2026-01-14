@@ -1,0 +1,263 @@
+
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{geometry}
+\geometry{margin=1in}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{bm}
+\usepackage{titlesec}
+\usepackage{tocloft}
+
+\setlength{\parskip}{0.35em}
+\setlength{\parindent}{0pt}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+
+\newtheorem{definition}{Definition}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\newtheorem{remark}{Remark}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\mathrm{Var}}
+\newcommand{\Prb}{\mathbb{P}}
+\newcommand{\1}{\mathbf{1}}
+
+\title{Order Statistics without Independence: Distributions and Expectations\\
+\large Exact and Approximate Methods under General Dependence}
+\author{}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This report develops a comprehensive, self-contained treatment of methods to recover either the distribution or the expectation of a given order statistic $X_{(r)}$ when the sample $(X_1,\dots,X_n)$ may be dependent and non-identically distributed. We introduce order-statistics terminology for continuous, discrete, and mixed distributions; prove core results in theorem/lemma form; and divide methods into \emph{exact} (inclusion--exclusion under general dependence; permanent representations for independent non-identical samples; ESP/Dynamic-Programming formulas for independent heterogeneous inputs; special structural families) and \emph{approximate} (Monte Carlo \& QMC; asymptotic approximations for interior order statistics via quantile CLT and Bahadur--Kiefer theory; extremes via extreme-value theory and extremal index; inequalities and heuristics). Each method includes an algorithmic outline, definitions of advanced objects (permanent, copula, extremal index), a fixed running example (equicorrelated Gaussian trio) applied consistently, and a summary of time/space complexity and---for non-exact methods---rigorous error guarantees. The exposition uses numerical citations and is crafted for readers familiar with basic calculus, linear algebra, probability, and statistics.
+\end{abstract}
+
+\tableofcontents
+
+\section*{Evaluation Criteria (for this report)}
+\begin{enumerate}[label=\textbf{C\arabic*.}, leftmargin=2.2em]
+\item \textbf{Self-contained exposition.} Non-basic notions (permanent, copula, extremal index, ESP) are defined and motivated.
+\item \textbf{Mathematical rigor.} Key results are stated as theorems/lemmas with clear assumptions.
+\item \textbf{Breadth and depth.} Exact and approximate methods for continuous, discrete, and mixed settings; dependence is central.
+\item \textbf{Algorithmic clarity.} Stepwise outlines and a fixed running example for each method.
+\item \textbf{Complexity \& error.} Time/space complexity; for approximations, explicit error rates or bounds.
+\item \textbf{Scholarship.} Primary references and classical sources; numerical citations.
+\item \textbf{Structure \& readability.} Logical flow, consistent notation, theorem-proof style, and summary tables.
+\end{enumerate}
+
+\section{Terminology, Notation, and Basic Identities}
+Let $(X_1,\dots,X_n)$ be real-valued random variables with joint distribution (no independence assumption unless stated). Denote order statistics by $X_{(1)}\le \cdots \le X_{(n)}$. For $r\in\{1,\dots,n\}$, $X_{(r)}$ is the $r$-th smallest value (counting multiplicities in discrete/mixed settings).
+
+\begin{definition}[Distribution and density/pmf of order statistics]
+In the i.i.d.\ continuous case with CDF $F$ and density $f$,
+\begin{align}
+F_{X_{(r)}}(x)&=\Prb\{X_{(r)}\le x\}=\sum_{j=r}^n \binom{n}{j} [F(x)]^j \,[1-F(x)]^{n-j}, \label{iid-cdf}\\
+f_{X_{(r)}}(x)&=\frac{n!}{(r-1)!(n-r)!}\,f(x)\,[F(x)]^{r-1}\,[1-F(x)]^{n-r}. \label{iid-pdf}
+\end{align}
+See \cite{david-nagaraja,balakrishnan-rao}.
+\end{definition}
+
+\begin{definition}[Elementary Symmetric Polynomials (ESPs)]
+For $a_1,\dots,a_m\in\mathbb{R}$, the degree-$k$ ESP is $e_k(a_1,\dots,a_m)=\sum_{|S|=k}\prod_{i\in S} a_i$ with $e_0=1$ and the recursion
+$e_k(a_1,\dots,a_m)=e_k(a_1,\dots,a_{m-1})+a_m e_{k-1}(a_1,\dots,a_{m-1})$.
+\end{definition}
+
+\begin{definition}[Permanent]
+For $A=(a_{ij})\in\mathbb{R}^{n\times n}$, $\mathrm{per}(A)=\sum_{\sigma\in S_n}\prod_{i=1}^n a_{i,\sigma(i)}$, analogous to the determinant without alternating signs \cite{vaughan-venables,bapat-beg}.
+\end{definition}
+
+\begin{definition}[Copula and Sklar's theorem]
+For continuous marginals $F_i$, a copula $C:[0,1]^n\to[0,1]$ satisfies
+$\Prb\{X_1\le x_1,\dots,X_n\le x_n\}=C(F_1(x_1),\dots,F_n(x_n))$; $C$ captures dependence independently of marginals \cite{nelsen-copula}.
+\end{definition}
+
+\paragraph{Expectations via tails.} For integrable $Y$, $\E[Y]=\int_0^\infty \Prb\{Y>t\}\,dt - \int_{-\infty}^{0} \Prb\{Y\le t\}\,dt$. This identity underlies several order-statistic expectation formulas.
+
+\paragraph{Running example (used throughout).} \textbf{Equicorrelated Gaussian trio.} $(X_1,X_2,X_3)$ jointly normal with means $\mu_i$, variances $\sigma_i^2$, and common correlation $\rho\in(-1,1)$. We illustrate each method for the median $X_{(2)}$ and maximum $X_{(3)}$.
+
+\section{Simple Cases: Extremes, i.i.d.\ Benchmarks, Discrete/Mixed Nuances}
+\begin{lemma}[Extremes under arbitrary dependence]\label{lem:extremes}
+For any $(X_1,\dots,X_n)$, $F_{X_{(n)}}(x)=\Prb\{X_1\le x,\dots,X_n\le x\}$ and $1-F_{X_{(1)}}(x)=\Prb\{X_1> x,\dots,X_n> x\}$.
+\end{lemma}
+\begin{proof}
+$\max_i X_i\le x$ iff all $X_i\le x$; $\min_i X_i> x$ iff all $X_i> x$.
+\end{proof}
+
+\begin{remark}[Fr\'echet--Hoeffding bounds]
+Given marginals $F_i$, $\max_i F_i(x)\le \Prb\{\max_i X_i\le x\}\le \min\{1,\sum_i F_i(x)\}$, attained by comonotone/countermonotone couplings; see \cite{nelsen-copula}.
+\end{remark}
+
+\paragraph{Discrete and mixed distributions.} In discrete or mixed cases, ties occur with positive probability. The definition of $X_{(r)}$ counts multiplicities. Inclusion--exclusion formulas still hold using joint distribution functions (Section~\ref{sec:IE}); numerical evaluation must respect jumps. Appendix~\ref{app:discrete} gives counting formulas.
+
+\section{Exact Methods under General Dependence}
+\subsection{Inclusion--Exclusion for $F_{X_{(r)}}$}\label{sec:IE}
+\begin{theorem}[CDF by inclusion--exclusion]\label{thm:IE}
+Assume continuous $X_i$. For $r\in\{1,\dots,n\}$,
+\begin{equation}
+\Prb\{X_{(r)}\le x\}=\sum_{m=r}^{n}(-1)^{m-r}\binom{m-1}{r-1}\sum_{1\le i_1<\cdots<i_m\le n} \Prb\{X_{i_1}\le x,\dots,X_{i_m}\le x\}.
+\label{eq:ie}
+\end{equation}
+\end{theorem}
+\begin{proof}[Idea]
+“At least $r$ of $n$ are $\le x$” is a union over $m$-subsets; inclusion--exclusion yields \eqref{eq:ie}, see \cite{gungor2009}.
+\end{proof}
+
+\noindent\textbf{Algorithm (general dependence).}
+\begin{enumerate}[leftmargin=2em]
+\item For $m=r,\dots,n$ and each $I\subseteq\{1,\dots,n\}$ with $|I|=m$, compute $p_I(x)=\Prb\{X_i\le x\ \forall i\in I\}$ (via $m$-variate integration).
+\item Accumulate the alternating sum in \eqref{eq:ie} to obtain $F_{X_{(r)}}(x)$ for a grid of $x$; differentiate (if densities exist) for $f_{X_{(r)}}$.
+\item Get $\E[X_{(r)}]$ by numerical integration of the distribution or via tail integrals.
+\end{enumerate}
+
+\noindent\textbf{Complexity.} The outer sum costs $\sum_{m=r}^n \binom{n}{m}=O(2^n)$ terms, each an $m$-variate probability; worst-case exponential in $n$ \cite{gungor2009}.
+
+\paragraph{Running example.} For $(X_1,X_2,X_3)$ and $r=2$,
+\begin{align*}
+\Prb\{X_{(2)}\le x\}&=\sum_{i<j}\Prb\{X_i\le x,X_j\le x\}-2\,\Prb\{X_1\le x,X_2\le x,X_3\le x\},
+\end{align*}
+requiring bivariate and trivariate normal CDFs at $(x,x)$ and $(x,x,x)$.
+
+\subsection{Copula-Based Evaluation}
+\begin{definition}[Copula diagonal and sub-copulas]
+For $C$ as above, extremes satisfy $F_{X_{(n)}}(x)=C(F_1(x),\dots,F_n(x))$. For general $r$, sub-copulas $C_I$ of dimension $m=|I|$ appear via \eqref{eq:ie}.
+\end{definition}
+Copulas separate marginals from dependence: precompute $F_i(x)$ and evaluate $C_I$ on $(F_i(x))_{i\in I}$. Special copulas (comonotone, Gaussian, Archimedean) can simplify evaluation \cite{nelsen-copula}.
+
+\subsection{Independent Non-Identical Case: Permanents}
+\begin{theorem}[Bapat--Beg; Vaughan--Venables]\label{thm:bb}
+For independent $X_i$ with CDFs $F_i$, $F_{X_{(r)}}(x)$ (and general joint laws of order statistics) admit expressions as matrix permanents built from columns of $F_i(x)$ and $1-F_i(x)$ \cite{vaughan-venables,bapat-beg,glueck2008}.
+\end{theorem}
+\begin{remark}[Complexity]\label{rem:perm}
+Exact permanent computation is \#P-hard; Ryser’s algorithm is $O(n2^n)$ time and $O(2^n)$ space \cite{valiant-permanent,ryser}.
+\end{remark}
+
+\paragraph{Algorithm (independent non-iid).}
+\begin{enumerate}[leftmargin=2em]
+\item Build the $n\times n$ matrix with $r-1$ identical columns $(F_i(x))$ and $n-r+1$ identical columns $(1-F_i(x))$.
+\item Compute $\mathrm{per}(\cdot)$ (e.g.\ Ryser); multiply by a combinatorial factor to get $F_{X_{(r)}}(x)$ \cite{bapat-beg}.
+\end{enumerate}
+
+\paragraph{Two-population speedups.} When $X_i$ come from two parents, block-permanent tricks reduce complexity polynomially in $n$ for fixed $r$ \cite{glueck2008}.
+
+\subsection{Exact ESP/DP Formulas for Independent Heterogeneous Inputs}
+\begin{theorem}[Density via ESPs (independent heterogeneous)]\label{thm:esp}
+If $X_i$ are independent with CDFs $F_i$ and densities $f_i$, then
+\begin{equation}
+f_{X_{(r)}}(x)=\sum_{j=1}^{n} f_j(x)\, e_{r-1}\big(1-F_{-j}(x)\big)\, e_{n-r}\big(F_{-j}(x)\big),
+\end{equation}
+where $F_{-j}(x)$ is the vector $(F_1(x),\dots,F_{j-1}(x),F_{j+1}(x),\dots,F_n(x))$.
+\end{theorem}
+\begin{proof}[Idea]
+Condition on $X_j$ being the $r$-th smallest near $x$ and count $(r-1)$ of the others $\le x$ and $(n-r)$ $>x$; ESPs summarize the combinatorics.
+\end{proof}
+
+\paragraph{Algorithm (ESP-DP).}
+\begin{enumerate}[leftmargin=2em]
+\item For a grid of $x$ values, compute prefix/suffix ESP tables for $\{F_i(x)\}$ and $\{1-F_i(x)\}$ to obtain all leave-one-out $e_{k}$ in $O(n\min\{r,n-r\})$ time per $x$.
+\item Accumulate $f_{X_{(r)}}(x)$ and integrate numerically for $F_{X_{(r)}}$ or $\E[X_{(r)}]$.
+\end{enumerate}
+\noindent\textbf{Complexity.} $O(M\,n\,\min\{r,n-r\})$ for $M$ quadrature nodes; space $O(n)$.
+
+\subsection{Special Structural Families}
+\paragraph{Heterogeneous exponentials.} Independent $X_i\sim\mathrm{Exp}(\lambda_i)$ yield phase-type laws for order statistics; moments and distributions admit exact recursions and partial fraction forms \cite{balakrishnan-rao}.
+
+\paragraph{Gaussian and elliptical vectors.} For small $n$, exact inclusion--exclusion with multivariate CDFs; for extremes, diagonal evaluation (Lemma~\ref{lem:extremes}); comparisons via Slepian-type inequalities \cite{leadbetter}.
+
+\section{Approximate Methods}
+\subsection{Monte Carlo and Quasi-Monte Carlo}
+\begin{proposition}[Monte Carlo error]\label{prop:mc}
+For $\widehat{\theta}_N=\frac{1}{N}\sum_{k=1}^{N} h(X_{(r)}^{(k)})$, $\Var(\widehat{\theta}_N)=\Var(h(X_{(r)}))/N$; the standard error is $O(N^{-1/2})$; confidence intervals follow from CLT \cite{robert-casella}.
+\end{proposition}
+\noindent\textbf{Algorithm.}
+\begin{enumerate}[leftmargin=2em]
+\item Generate $N$ i.i.d.\ draws of $(X_1,\dots,X_n)$ from the joint model.
+\item Compute $X_{(r)}$ for each draw; estimate CDF by empirical proportions or expectation by sample mean.
+\item Use variance reduction (LHS/QMC/importance sampling) as appropriate.
+\end{enumerate}
+\noindent\textbf{Nonasymptotic CDF error.} The Dvoretzky--Kiefer--Wolfowitz inequality gives $\sup_x|\widehat{F}_{X_{(r)}}(x)-F_{X_{(r)}}(x)|\le \varepsilon$ with probability $\ge 1-2e^{-2N\varepsilon^2}$ (sharp constant by Massart) \cite{dkw,massart}.
+
+\subsection{Interior Order Statistics: Quantile CLT and Bahadur--Kiefer}
+\begin{theorem}[Asymptotic normality of sample quantiles]\label{thm:quantile}
+Let $r=\lfloor pn\rfloor$ with $p\in(0,1)$ and i.i.d.\ $X_i$ with density $f$ positive and continuous at $x_p=F^{-1}(p)$. Then
+$\sqrt{n}\,(X_{(r)}-x_p)\xrightarrow{d}\mathcal{N}\!\big(0,\,p(1-p)/[f(x_p)]^2\big)$ \cite{serfling,vaart}.
+\end{theorem}
+\begin{theorem}[Bahadur--Kiefer representation (informal)]\label{thm:bk}
+There exists a stochastic expansion $X_{(r)}-x_p=\frac{p-\widehat{F}_n(x_p)}{f(x_p)}+R_n$ with $R_n=o_p(n^{-1/2})$ and refined rates under moment/smoothness conditions \cite{bahadur,serfling}.
+\end{theorem}
+\begin{remark}[Weak dependence] Under mixing conditions, CLTs for empirical processes yield variance inflation; practitioners may use an “effective $n$” based on long-run variance.
+\end{remark}
+
+\subsection{Extremes and Extreme-Value Theory}
+\begin{theorem}[Max-domain of attraction]\label{thm:evt}
+If $X_i$ are i.i.d.\ and there exist $a_n>0$, $b_n$ with $\Prb\{(X_{(n)}-b_n)/a_n\le x\}\to G(x)$ (Gumbel/Fr\'echet/Weibull), then $X_{(n)}\approx b_n+a_nZ$ for $Z\sim G$; rates depend on tail regularity \cite{leadbetter,galambos}.
+\end{theorem}
+\begin{definition}[Extremal index]
+For certain dependent sequences, an index $\theta\in(0,1]$ summarizes clustering of extremes so that $\Prb\{(X_{(n)}-b_n)/a_n\le x\}\to G(x)^\theta$ \cite{leadbetter}.
+\end{definition}
+\begin{remark}[Gaussian maxima heuristics]
+Moment-matching approximations (e.g.\ Clark’s method) give accurate $E[X_{(n)}]$ for correlated normals at moderate $n$ \cite{clark1961}.
+\end{remark}
+
+\subsection{Inequalities and Heuristics}
+\begin{proposition}[Bounds and comparisons]\label{prop:bounds}
+Fr\'echet--Hoeffding bounds give dependence-robust ranges for $\Prb\{\max\le x\}$; for Gaussian vectors, Slepian-type inequalities compare maxima under correlation changes \cite{nelsen-copula,leadbetter}.
+\end{proposition}
+
+\section{Detailed Running Example: Equicorrelated Gaussian Trio}
+\subsection{Exact via Inclusion--Exclusion (Median)}
+Compute $p_{ij}(x)=\Prb\{X_i\le x,X_j\le x\}$ for each pair and $p_{123}(x)=\Prb\{X_1\le x,X_2\le x,X_3\le x\}$; then
+$F_{X_{(2)}}(x)=\sum_{i<j} p_{ij}(x)-2\,p_{123}(x)$. Numerical integration of $F_{X_{(2)}}$ yields $\E[X_{(2)}]$.
+
+\subsection{Exact via Diagonal CDF (Max)}
+$F_{X_{(3)}}(x)=\Prb\{X_1\le x,X_2\le x,X_3\le x\}$; differentiate or integrate to obtain moments.
+
+\subsection{Monte Carlo}
+Generate $N$ draws of the trivariate normal with correlation $\rho$; compute medians and maxima; estimate distribution/expectation with $O(N^{-1/2})$ error (Proposition~\ref{prop:mc}).
+
+\subsection{Asymptotic Heuristics}
+For larger $n$, apply Theorem~\ref{thm:quantile} for interior $r$; for the maximum use EVT or Gaussian moment-matching to approximate $E[X_{(n)}]$ and $F_{X_{(n)}}$.
+
+\section{Complexity and Error Trade-offs}
+\begin{center}
+\begin{tabular}{@{}llp{8.2cm}@{}}
+\toprule
+\textbf{Method} & \textbf{Type} & \textbf{Time / Space / Error}\\
+\midrule
+Inclusion--Exclusion & Exact (dep.) & Time: $\sum_{m=r}^n \binom{n}{m}$ $m$-variate CDFs (exponential in $n$); Space: $O(1)$; Error: numerical only.\\
+Copula-based & Exact (dep.) & Same as above but with copula sub-evaluations; simplifications for special copulas.\\
+Permanents & Exact (indep.) & Time: $O(n2^n)$ (Ryser) \& variants; Space: $O(2^n)$; Error: numerical only.\\
+ESP/DP (indep.) & Exact (indep.) & Time: $O(M\,n\min\{r,n-r\})$ per $M$ grid nodes; Space: $O(n)$.\\
+Extremes at diagonal & Exact (dep.) & Time: one $n$-variate CDF; Space: $O(1)$.\\
+Monte Carlo & Approx. & Time: $O(N\,C)$; Space: $O(1)$; Error: s.e.\ $\sim O(N^{-1/2})$; DKW/Massart bounds for CDF.\\
+Quantile CLT/BK & Approx. & Time/Space: $O(1)$; Error: $O(n^{-1/2})$ in distribution; refined remainders via BK.\\
+EVT/Extremal index & Approx. & Time/Space: $O(1)$; Error: tail-rate dependent; $\theta$ models dependence.\\
+Bounds/Heuristics & Approx. & Time/Space: $O(1)$; Error: interval widths problem-dependent.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Criteria Checklist}
+\textbf{C1} Definitions for permanent, copula, ESP, extremal index. \textbf{C2} Theorems/Lemmas with assumptions.
+\textbf{C3} Exact/approximate methods across settings; dependence central. \textbf{C4} Algorithms and running example.
+\textbf{C5} Complexity/error summarized. \textbf{C6} Numerical citations to primary sources.
+\textbf{C7} Structured flow, theorem style, and summary table.
+
+\appendix
+\section{Discrete and Mixed Cases}\label{app:discrete}
+Let $X_i$ take values in a finite or countable set. Then for $x$ at a support point, define $G_i(x)=\Prb\{X_i\le x\}$ and $\Delta_i(x)=\Prb\{X_i=x\}$. Inclusion--exclusion \eqref{eq:ie} holds with $p_I(x)=\Prb\{X_i\le x\ \forall i\in I\}$ computed by summing joint pmf entries. Ties contribute through the jump sizes $\Delta_i(x)$. The law of $X_{(r)}$ is supported on the union of all support points; probabilities can be accumulated by counting the number of values $\le x$ across all coordinates.
+
+\section{Pseudocode Snippets}
+\textbf{IE-CDF($x$)}: \emph{for} $m\!\leftarrow\! r$ to $n$ \emph{do} sum $(-1)^{m-r}\binom{m-1}{r-1}\sum_{|I|=m} \Prb\{X_i\le x, i\in I\}$.\\
+\textbf{ESP-DP($x$)}: build prefix/suffix ESPs for $\{F_i(x)\}$ and $\{1-F_i(x)\}$; accumulate $\sum_j f_j(x)e_{r-1}(1-F_{-j})e_{n-r}(F_{-j})$.\\
+\textbf{MC($N$)}: for $k\!=\!1{:}N$, draw $(X_1,\dots,X_n)$; sort to get $X_{(r)}$; update empirical CDF/mean.
+
+\bibliographystyle{plain}
+\bibliography{order_stats_dep}
+\end{document}

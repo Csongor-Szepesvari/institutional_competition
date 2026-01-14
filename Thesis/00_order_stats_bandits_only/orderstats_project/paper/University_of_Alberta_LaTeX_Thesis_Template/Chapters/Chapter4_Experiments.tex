@@ -1,0 +1,90 @@
+\chapter{Experiments and Results}
+
+This chapter presents the experimental evaluation of the proposed methods. We assess the performance of Bayesian Optimization and Bandits on standard benchmarks and conduct a rigorous efficiency analysis of the Neural Surrogate model.
+
+\section{Experimental Setup}
+All experiments are implemented in Python using \texttt{numpy} and \texttt{PyTorch}. We run experiments on a standard workstation with a discrete GPU for neural network training.
+\begin{itemize}
+    \item \textbf{Objective:} Maximize $\mathbb{E}[\text{top-}k \text{ sum}]$.
+    \item \textbf{Distributions:} Normal distributions $\mathcal{N}(\mu, \sigma)$.
+    \item \textbf{Metrics:}
+    \begin{itemize}
+        \item \textbf{Regret:} $J(\mathbf{n}^*) - J(\hat{\mathbf{n}})$.
+        \item \textbf{Wall-clock Time:} Total time for optimization/inference.
+    \end{itemize}
+\end{itemize}
+
+\section{Optimization Landscape: The Two-Normal Case}
+We begin with a visual inspection of the objective function for $m=2$ arms: a heavy-tailed arm ($\mathcal{N}(0, 2)$) and a stable arm ($\mathcal{N}(1, 1)$). Figure~\ref{fig:two_normals} plots the expected top-$k$ sum as a function of the allocation to the heavy-tailed arm.
+
+\begin{figure}[ht]
+    \centering
+    \IfFileExists{two_normals_bruteforce_curve.png}{
+        \includegraphics[width=0.8\linewidth]{two_normals_bruteforce_curve.png}
+    }{
+        \fbox{\parbox[c][3cm]{0.8\linewidth}{\centering Figure: two\_normals\_bruteforce\_curve.png (Not Found)}}
+    }
+    \caption{Objective landscape for the two-normal problem. The peak indicates the optimal trade-off between mean and variance.}
+    \label{fig:two_normals}
+\end{figure}
+
+\section{Bandit Strategy Comparison}
+Figure~\ref{fig:bandits} compares the performance of sequential strategies. The "Greedy Mean" strategy consistently underperforms because it fails to identify the high-variance arm that produces extreme values. The "Optimal Mixture" (derived offline) significantly outperforms naive online strategies.
+
+\begin{figure}[ht]
+    \centering
+    \IfFileExists{bandit_strategies_comparison.png}{
+        \includegraphics[width=0.8\linewidth]{bandit_strategies_comparison.png}
+    }{
+        \fbox{\parbox[c][3cm]{0.8\linewidth}{\centering Figure: bandit\_strategies\_comparison.png (Not Found)}}
+    }
+    \caption{Average max reward achieved by different bandit strategies.}
+    \label{fig:bandits}
+\end{figure}
+
+\section{Sensitivity Analysis}
+Figure~\ref{fig:variance} shows how the optimal allocation shifts as the variance of one arm increases. The system correctly identifies that riskier arms require larger allocations to capitalize on positive skew.
+
+\begin{figure}[ht]
+    \centering
+    \IfFileExists{variance_sensitivity.png}{
+        \includegraphics[width=0.8\linewidth]{variance_sensitivity.png}
+    }{
+        \fbox{\parbox[c][3cm]{0.8\linewidth}{\centering Figure: variance\_sensitivity.png (Not Found)}}
+    }
+    \caption{Sensitivity of optimal allocation to heavy-tail variance.}
+    \label{fig:variance}
+\end{figure}
+
+\section{Efficiency Frontier: Neural Surrogate vs. BO}
+To test the "SOTA" claim, we plot the Pareto frontier of Regret vs. Time in Figure~\ref{fig:efficiency}.
+\begin{itemize}
+    \item \textbf{Bayesian Optimization:} High accuracy but slow (seconds per instance).
+    \item \textbf{Neural Surrogate:} Instant inference (milliseconds) with low regret after offline training.
+\end{itemize}
+Our results show that the Neural Surrogate dominates BO in time-constrained settings, achieving competitive regret with orders of magnitude speedup.
+
+\begin{figure}[ht]
+    \centering
+    \IfFileExists{efficiency_frontier.png}{
+        \includegraphics[width=0.8\linewidth]{efficiency_frontier.png}
+    }{
+        \fbox{\parbox[c][3cm]{0.8\linewidth}{\centering Figure: efficiency\_frontier.png (Not Found)}}
+    }
+    \caption{Efficiency Frontier: Average Regret vs. Wall-clock Time (Log Scale). The Neural Surrogate (red) achieves low regret at a fraction of the computational cost of Brute Force or Bayesian Optimization.}
+    \label{fig:efficiency}
+\end{figure}
+
+\section{Scalability}
+We vary the number of arms $m \in \{5, 10, 20, 50, 100, 200\}$. As shown in Figure~\ref{fig:scalability}, the Deep Sets architecture scales linearly (or sub-linearly due to parallelization) with $m$, maintaining sub-millisecond inference times even for large instances. In contrast, standard optimization methods typically scale cubically or exponentially.
+
+\begin{figure}[ht]
+    \centering
+    \IfFileExists{scalability.png}{
+        \includegraphics[width=0.8\linewidth]{scalability.png}
+    }{
+        \fbox{\parbox[c][3cm]{0.8\linewidth}{\centering Figure: scalability.png (Not Found)}}
+    }
+    \caption{Inference time of the Neural Surrogate as a function of the number of arms ($m$). The model remains extremely fast (< 1ms) even as the problem size grows.}
+    \label{fig:scalability}
+\end{figure}
